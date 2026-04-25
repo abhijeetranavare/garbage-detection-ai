@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DroneEye — AI Garbage Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<!-- bg -->
+<div class="bg-grid"></div>
+<div class="bg-noise"></div>
+
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="logo-block">
+      <div class="logo-icon">
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="13" y="16" width="14" height="8" rx="2" fill="currentColor" opacity="0.9"/>
+          <line x1="8" y1="14" x2="16" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <line x1="32" y1="14" x2="24" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <line x1="8" y1="26" x2="16" y2="22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <line x1="32" y1="26" x2="24" y2="22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <ellipse cx="8" cy="13" rx="5" ry="2" stroke="currentColor" stroke-width="1.5" fill="none"/>
+          <ellipse cx="32" cy="13" rx="5" ry="2" stroke="currentColor" stroke-width="1.5" fill="none"/>
+          <ellipse cx="8" cy="27" rx="5" ry="2" stroke="currentColor" stroke-width="1.5" fill="none"/>
+          <ellipse cx="32" cy="27" rx="5" ry="2" stroke="currentColor" stroke-width="1.5" fill="none"/>
+          <circle cx="20" cy="24" r="2.5" fill="#0dff8a" opacity="0.9"/>
+          <circle cx="20" cy="24" r="1" fill="#001a0a"/>
+        </svg>
+      </div>
+      <div>
+        <span class="logo-title">DroneEye</span>
+        <span class="logo-sub">Waste Detection System</span>
+      </div>
+    </div>
+    <nav class="header-tags">
+      <span class="tag">YOLOv8</span>
+      <span class="tag">OpenCV</span>
+      <span class="tag tag-green">● Live</span>
+    </nav>
+  </div>
+</header>
+
+<!-- head -->
+<section class="hero">
+  <div class="hero-inner">
+    <p class="hero-eyebrow">AI-Powered Environmental Monitoring</p>
+    <h1 class="hero-title">
+      Detect Waste.<br/>
+      <span class="accent">From Above.</span>
+    </h1>
+    <p class="hero-desc">
+      Upload a drone or ground-level image and let our YOLOv8 AI model identify garbage,
+      litter, and waste objects in real time — with precise bounding box annotations.
+    </p>
+
+    <div class="stats-row">
+      <div class="stat">
+        <span class="stat-num">80+</span>
+        <span class="stat-label">Object Classes</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <span class="stat-num">25ms</span>
+        <span class="stat-label">Avg Inference</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <span class="stat-num">YOLOv8n</span>
+        <span class="stat-label">Model</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<main class="main-content">
+  <section class="upload-section">
+    <div class="section-label">
+      <span class="step-num">01</span>
+      <span>Upload Image</span>
+    </div>
+
+    <div class="upload-card" id="uploadCard">
+      <div class="drop-zone" id="dropZone">
+        <div class="drop-icon">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M24 6v24M24 6l-8 8M24 6l8 8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M6 34v4a4 4 0 004 4h28a4 4 0 004-4v-4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <p class="drop-main">Drop your image here</p>
+        <p class="drop-sub">or click to browse — PNG, JPG, WEBP supported</p>
+        <input type="file" id="fileInput" accept="image/*" hidden/>
+        <button class="btn-browse" onclick="document.getElementById('fileInput').click()">Browse Files</button>
+      </div>
+      <div class="preview-bar" id="previewBar" style="display:none">
+        <div class="preview-thumb-wrap">
+          <img id="previewThumb" src="" alt="Preview"/>
+        </div>
+        <div class="preview-info">
+          <span class="preview-name" id="previewName"></span>
+          <span class="preview-size" id="previewSize"></span>
+        </div>
+        <button class="btn-clear" id="btnClear" title="Remove">✕</button>
+      </div>
+
+      <button class="btn-analyze" id="btnAnalyze" disabled>
+        <span class="btn-icon">
+          <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M10 7v3l2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </span>
+        Analyze for Waste
+      </button>
+    </div>
+  </section>
+
+  <div class="loader-wrap" id="loaderWrap" style="display:none">
+    <div class="loader-card">
+      <div class="drone-loader">
+        <div class="drone-body"></div>
+        <div class="rotor r1"></div>
+        <div class="rotor r2"></div>
+        <div class="rotor r3"></div>
+        <div class="rotor r4"></div>
+        <div class="scan-line"></div>
+      </div>
+      <p class="loader-text" id="loaderText">Initializing detection...</p>
+      <div class="loader-bar"><div class="loader-fill" id="loaderFill"></div></div>
+    </div>
+  </div>
+
+  <section class="results-section" id="resultsSection" style="display:none">
+    <div class="section-label">
+      <span class="step-num">02</span>
+      <span>Detection Results</span>
+    </div>
+
+    <div class="result-banner" id="resultBanner">
+      <div class="banner-icon" id="bannerIcon"></div>
+      <div class="banner-text">
+        <span class="banner-count" id="bannerCount">0</span>
+        <span class="banner-label" id="bannerLabel">Waste objects detected</span>
+      </div>
+      <div class="banner-badge" id="bannerBadge"></div>
+    </div>
+
+    <div class="image-grid">
+      <div class="image-card">
+        <div class="image-card-header">
+          <span class="ic-label">Original Upload</span>
+          <span class="ic-tag">INPUT</span>
+        </div>
+        <div class="image-wrap">
+          <img id="origImg" src="" alt="Uploaded image"/>
+        </div>
+      </div>
+      <div class="image-card image-card-output">
+        <div class="image-card-header">
+          <span class="ic-label">AI Annotated Output</span>
+          <span class="ic-tag ic-tag-green">OUTPUT</span>
+        </div>
+        <div class="image-wrap">
+          <img id="outImg" src="" alt="Processed image"/>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="detections-panel" id="detectionsPanel" style="display:none">
+      <div class="detections-header">
+        <span>Detected Waste Objects</span>
+        <span class="det-count-badge" id="detCountBadge">0</span>
+      </div>
+      <div class="detections-list" id="detectionsList"></div>
+    </div>
+
+
+    <div class="reset-row">
+      <button class="btn-reset" id="btnReset">↩ Analyze Another Image</button>
+    </div>
+  </section>
+
+
+  <section class="how-section">
+    <div class="section-label">
+      <span class="step-num">03</span>
+      <span>How It Works</span>
+    </div>
+    <div class="how-grid">
+      <div class="how-card">
+        <div class="how-num">1</div>
+        <h3>Image Capture</h3>
+        <p>A drone or camera captures an aerial or ground-level photograph of an area suspected to contain waste.</p>
+      </div>
+      <div class="how-card">
+        <div class="how-num">2</div>
+        <h3>YOLOv8 Inference</h3>
+        <p>The image passes through a pretrained YOLOv8 neural network that identifies 80+ object classes in real time.</p>
+      </div>
+      <div class="how-card">
+        <div class="how-num">3</div>
+        <h3>Waste Classification</h3>
+        <p>Objects like bottles, cups, cans, and food items are flagged as waste and annotated with bounding boxes.</p>
+      </div>
+      <div class="how-card">
+        <div class="how-num">4</div>
+        <h3>Report & Act</h3>
+        <p>The system outputs a count and visual map of waste locations so cleanup teams can respond efficiently.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span class="footer-logo">DroneEye</span>
+    <span class="footer-sep">|</span>
+    <span>Built with Flask · YOLOv8 · OpenCV</span>
+    <span class="footer-sep">|</span>
+    <span>College AI Project Demo</span>
+  </div>
+</footer>
+
+<!-- js -->
+<script>
+const fileInput    = document.getElementById('fileInput');
+const dropZone     = document.getElementById('dropZone');
+const previewBar   = document.getElementById('previewBar');
+const previewThumb = document.getElementById('previewThumb');
+const previewName  = document.getElementById('previewName');
+const previewSize  = document.getElementById('previewSize');
+const btnClear     = document.getElementById('btnClear');
+const btnAnalyze   = document.getElementById('btnAnalyze');
+const loaderWrap   = document.getElementById('loaderWrap');
+const loaderText   = document.getElementById('loaderText');
+const loaderFill   = document.getElementById('loaderFill');
+const resultsSection = document.getElementById('resultsSection');
+const btnReset     = document.getElementById('btnReset');
+
+let selectedFile = null;
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+});
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) handleFile(fileInput.files[0]);
+});
+
+function handleFile(file) {
+  const allowed = ['image/png','image/jpeg','image/jpg','image/webp'];
+  if (!allowed.includes(file.type)) {
+    showToast('Please upload a PNG, JPG, or WEBP image.', 'error');
+    return;
+  }
+  selectedFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    previewThumb.src = e.target.result;
+    previewName.textContent = file.name;
+    previewSize.textContent = (file.size / 1024).toFixed(1) + ' KB';
+    dropZone.style.display = 'none';
+    previewBar.style.display = 'flex';
+    btnAnalyze.disabled = false;
+    btnAnalyze.classList.add('ready');
+  };
+  reader.readAsDataURL(file);
+}
+
+btnClear.addEventListener('click', resetUpload);
+
+function resetUpload() {
+  selectedFile = null;
+  fileInput.value = '';
+  previewBar.style.display = 'none';
+  dropZone.style.display = 'flex';
+  btnAnalyze.disabled = true;
+  btnAnalyze.classList.remove('ready');
+}
+
+btnAnalyze.addEventListener('click', runDetection);
+
+async function runDetection() {
+  if (!selectedFile) return;
+
+  resultsSection.style.display = 'none';
+  loaderWrap.style.display = 'flex';
+  btnAnalyze.disabled = true;
+
+  const msgs = [
+    'Uploading image to server...',
+    'Loading YOLOv8 model...',
+    'Running object detection...',
+    'Mapping waste objects...',
+    'Generating annotated output...',
+  ];
+  let mi = 0;
+  const msgInterval = setInterval(() => {
+    loaderText.textContent = msgs[Math.min(mi, msgs.length - 1)];
+    loaderFill.style.width = ((mi + 1) / msgs.length * 100) + '%';
+    mi++;
+  }, 800);
+
+  try {
+    const formData = new FormData();
+    formData.append('image', selectedFile);
+
+    const res = await fetch('/detect', { method: 'POST', body: formData });
+    const data = await res.json();
+
+    clearInterval(msgInterval);
+
+    if (data.error) {
+      showToast(data.error, 'error');
+      loaderWrap.style.display = 'none';
+      btnAnalyze.disabled = false;
+      return;
+    }
+
+    renderResults(data);
+  } catch (err) {
+    clearInterval(msgInterval);
+    showToast('Network error. Is the Flask server running?', 'error');
+    loaderWrap.style.display = 'none';
+    btnAnalyze.disabled = false;
+  }
+}
+
+function renderResults(data) {
+  loaderWrap.style.display = 'none';
+
+  document.getElementById('origImg').src = data.uploaded_image + '?t=' + Date.now();
+  document.getElementById('outImg').src  = data.output_image  + '?t=' + Date.now();
+
+
+  const count = data.waste_count;
+  document.getElementById('bannerCount').textContent = count;
+  document.getElementById('bannerLabel').textContent  = count === 1 ? 'Waste object detected' : 'Waste objects detected';
+
+  const bannerEl = document.getElementById('resultBanner');
+  const badgeEl  = document.getElementById('bannerBadge');
+  const iconEl   = document.getElementById('bannerIcon');
+
+  if (count === 0) {
+    bannerEl.className = 'result-banner banner-clean';
+    badgeEl.textContent  = '✓ Clean Area';
+    iconEl.innerHTML = '🌿';
+  } else if (count <= 3) {
+    bannerEl.className = 'result-banner banner-low';
+    badgeEl.textContent  = '⚠ Low Contamination';
+    iconEl.innerHTML = '🗑️';
+  } else {
+    bannerEl.className = 'result-banner banner-high';
+    badgeEl.textContent  = '⚠ High Contamination';
+    iconEl.innerHTML = '🚨';
+  }
+
+  const panel = document.getElementById('detectionsPanel');
+  const list  = document.getElementById('detectionsList');
+  document.getElementById('detCountBadge').textContent = count;
+  list.innerHTML = '';
+
+  if (data.waste_detections && data.waste_detections.length > 0) {
+    panel.style.display = 'block';
+    data.waste_detections.forEach((d, i) => {
+      const item = document.createElement('div');
+      item.className = 'det-item';
+      item.style.animationDelay = (i * 0.07) + 's';
+      item.innerHTML = `
+        <span class="det-index">#${i + 1}</span>
+        <span class="det-label">${capitalize(d.label)}</span>
+        <div class="det-conf-bar">
+          <div class="det-conf-fill" style="width:${d.confidence}%"></div>
+        </div>
+        <span class="det-conf-val">${d.confidence}%</span>
+      `;
+      list.appendChild(item);
+    });
+  } else {
+    panel.style.display = 'none';
+  }
+
+  resultsSection.style.display = 'block';
+  resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+btnReset.addEventListener('click', () => {
+  resetUpload();
+  resultsSection.style.display = 'none';
+  document.querySelector('.upload-section').scrollIntoView({ behavior: 'smooth' });
+});
+
+function capitalize(str) {
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+function showToast(msg, type = 'info') {
+  const t = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  requestAnimationFrame(() => t.classList.add('show'));
+  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 3500);
+}
+</script>
+</body>
+</html>
